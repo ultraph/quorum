@@ -54,7 +54,7 @@ enabled = true
 # [[panel]]
 # name = "gpt"
 # provider = "openai"
-# model = "gpt-6.1-sol"
+# model = "gpt-6.2-sol"
 # auth = "cli"
 # subscription = "ChatGPT Plus" # optional display label, set by the user
 # cli_bin = "codex"

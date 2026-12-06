@@ -134,6 +134,8 @@ _API_PRICE_ESTIMATES: dict[tuple[str, str], tuple[str, float, float]] = {
     ("openai", "default"): ("GPT-5.6 Terra (Codex default)", 2.00, 12.00),
     ("openai", "gpt-5.6-terra"): ("GPT-5.6 Terra", 2.00, 12.00),
     ("openai", "gpt-6.1-sol"): ("GPT-6.1 Sol", 2.00, 10.00),
+    # 06.12.2026: по агрегаторам цен, официальной страницей не подтверждено.
+    ("openai", "gpt-6.2-sol"): ("GPT-6.2 Sol", 2.00, 10.00),
     ("xai", "grok-4.7"): ("Grok 4.7", 2.00, 6.00),
     ("xai", "grok-4.3"): ("Grok 4.3", 1.25, 2.50),
     # Peak rate (off-peak is half): an upper estimate, KB api-price-compare 20.11.2026.
