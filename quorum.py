@@ -140,6 +140,10 @@ _API_PRICE_ESTIMATES: dict[tuple[str, str], tuple[str, float, float]] = {
     ("xai", "grok-4.3"): ("Grok 4.3", 1.25, 2.50),
     # Peak rate (off-peak is half): an upper estimate, KB api-price-compare 20.11.2026.
     ("deepseek", "deepseek-v4-pro"): ("DeepSeek V4 Pro", 1.32, 3.96),
+    # 06.12.2026, api-docs.deepseek.com pricing (peak); the web tools are not billed
+    # separately since 18.11.2026 (results count as input tokens).
+    ("deepseek", "deepseek-flash"): ("DeepSeek V4.1 Flash", 0.30, 1.20),
+    ("deepseek", "deepseek-v4-flash"): ("DeepSeek V4.1 Flash", 0.30, 1.20),
 }
 
 
@@ -466,13 +470,24 @@ def _responses_call(m: Model, url: str, payload: dict, title: str) -> str:
     return answer
 
 
-def _api_openai_compatible(m: Model, prompt: str, base: str) -> str:
+# DeepSeek server-side web tools (since 13.11.2026) run only on Flash; Pro answers
+# them with 400 "unavailable for model deepseek-v4-pro" (checked 06.12.2026).
+DEEPSEEK_WEB_MODELS = ("deepseek-flash", "deepseek-v4-flash")
+
+
+def deepseek_web_ok(m: Model | None) -> bool:
+    return bool(m) and m.provider == "deepseek" and m.model in DEEPSEEK_WEB_MODELS
+
+
+def _api_openai_compatible(m: Model, prompt: str, base: str, web_tools: bool = False) -> str:
     if not m.api_key:
         raise RuntimeError("no API key")
+    body = {"model": m.model, "messages": [{"role": "user", "content": prompt}], "stream": False}
+    if web_tools and deepseek_web_ok(m):
+        body["tools"] = [{"type": "deepseek_web_search"}, {"type": "deepseek_read_url"}]
     out = _http_json(
         base.rstrip("/") + "/chat/completions",
-        {"model": m.model, "messages": [{"role": "user", "content": prompt}],
-         "stream": False},
+        body,
         {"Authorization": f"Bearer {m.api_key}", "Content-Type": "application/json"})
     u = out.get("usage") or {}
     m.tokens_in, m.tokens_out = int(u.get("prompt_tokens", 0)), int(u.get("completion_tokens", 0))
@@ -642,7 +657,7 @@ def call_model(m: Model, prompt: str, web_tools: bool = False) -> str:
     if m.provider == "xai":
         return _api_xai_responses(m, prompt, web_tools)
     if m.provider == "deepseek":
-        return _api_openai_compatible(m, prompt, "https://api.deepseek.com")
+        return _api_openai_compatible(m, prompt, "https://api.deepseek.com", web_tools)
     if m.provider == "gemini":
         return _api_gemini(m, prompt)
     raise RuntimeError(f"unknown provider '{m.provider}'")

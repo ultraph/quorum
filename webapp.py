@@ -940,8 +940,11 @@ def _council_models(cfg) -> dict:
     enabled = [m for m in cfg.panel if m.enabled]
     deepseek = (next((m for m in enabled if m.provider == "deepseek" and m.model == "deepseek-v4-pro"), None)
                 or next((m for m in enabled if m.provider == "deepseek"), None))
+    # Author slot: Flash with web search if enabled (06.12.2026), else the same Pro.
+    flash = next((m for m in enabled if q.deepseek_web_ok(m)), None)
     gemini = next((m for m in enabled if m.provider == "gemini"), None)
-    return {"claude": next((m for m in enabled if m.provider == "anthropic"), None),
+    return {"deepseek_author": flash or deepseek,
+            "claude": next((m for m in enabled if m.provider == "anthropic"), None),
             "codex": next((m for m in enabled if m.provider == "openai"), None),
             "deepseek": deepseek,
             # Automatic only through the Google subscription (agy); otherwise pasted by hand.
@@ -1033,9 +1036,10 @@ async def _council_flow(run: dict) -> str:
                        for k in manual if f"author:{k}" not in res and f"author:{k}" not in skipped])
     todo = [k for k in authors if k in auto and not _ok(res, f"author:{k}")]
     if todo:
-        await _council_call(run, [(f"author:{k}", models[k],
-                                   council.author_prompt(question, today, k, run["web"], False),
-                                   run["web"] and k != "deepseek") for k in todo])
+        ds_web = q.deepseek_web_ok(models["deepseek_author"])
+        await _council_call(run, [(f"author:{k}", models["deepseek_author" if k == "deepseek" else k],
+                                   council.author_prompt(question, today, k, run["web"], False, ds_web),
+                                   run["web"] and (k != "deepseek" or ds_web)) for k in todo])
     failed = [council.NAMES[k] for k in authors if k in auto and not _ok(res, f"author:{k}")]
     if failed:
         return _fail(run, "Не ответили: " + ", ".join(failed) + ". «Продолжить» повторит только их.")
@@ -1055,7 +1059,7 @@ async def _council_flow(run: dict) -> str:
                 return "waiting"
             judge = models["gemini"] if run.get("judge") == "gemini" else models["deepseek"]
             # Web on (20.11.2026): without it Gemini called real forum links "fake".
-            # The DeepSeek API path has no web tools and ignores the flag.
+            # DeepSeek here is V4 Pro: no web tools, the flag is ignored.
             await _council_call(run, [("judge", judge, prompt, True)])
             if _ok(res, "judge") and not council.parse_winner(res["judge"]["answer"], by_label):
                 # Re-shown with the error; cost None so the spend is not counted twice.
@@ -1585,8 +1589,8 @@ INDEX_HTML = r"""<!doctype html>
       <div class="table-wrap"><table class="mtable">
         <tr><th></th><th>🔎 Фактчек</th><th>⚔ Дуэль</th><th>🏛 Совет</th></tr>
         <tr><td>Для чего</td><td>Проверить твит, новость, проект, «правда ли…»: что правда и что делать</td><td>Обычное решение или текст: быстро получить лучшую из двух версий</td><td>Большое решение: деньги, архитектура, долгие последствия</td></tr>
-        <tr><td>Кто пишет</td><td>Цепочка: Grok ищет → Claude анализ → Codex проверка → Claude финал</td><td>Claude и Codex — параллельно, не видя друг друга</td><td>Claude, Codex, DeepSeek, Gemini (подписка через agy) + Grok вручную — каждый свой ответ</td></tr>
-        <tr><td>Кто выбирает</td><td>Нет выбора — последовательная проверка</td><td>Судья Gemini (по умолчанию, подписка через agy) или DeepSeek (API): ответы под метками A/B в случайном порядке</td><td>Claude, Codex, DeepSeek оценивают чужие ответы вслепую, свой — никогда; итог по сумме мест (Borda)</td></tr>
+        <tr><td>Кто пишет</td><td>Цепочка: Grok ищет → Claude анализ → Codex проверка → Claude финал</td><td>Claude и Codex — параллельно, не видя друг друга</td><td>Claude, Codex, DeepSeek (Flash с веб-поиском), Gemini (подписка через agy) + Grok вручную — каждый свой ответ</td></tr>
+        <tr><td>Кто выбирает</td><td>Нет выбора — последовательная проверка</td><td>Судья Gemini (по умолчанию, подписка через agy) или DeepSeek (API): ответы под метками A/B в случайном порядке</td><td>Claude, Codex, DeepSeek (V4 Pro) оценивают чужие ответы вслепую, свой — никогда; итог по сумме мест (Borda)</td></tr>
         <tr><td>Финал</td><td>Claude, до 220 слов</td><td>Проигравший автор: основа — победитель + лучшее из своего</td><td>Claude; если победил ответ Claude — Codex</td></tr>
         <tr><td>Критик</td><td>—</td><td colspan="2">Grok вручную, по желанию: разносит финал → кнопка «Учесть критику» переписывает его</td></tr>
         <tr><td>Ручных вставок</td><td>1 — Grok, до запуска</td><td>0–1 — Grok-критик</td><td>1–2 — Grok как автор, Grok-критик</td></tr>
@@ -1838,6 +1842,7 @@ function renderModelsSummary(){
   const claude=by('anthropic'), gpt=by('openai'), grok=by('xai');
   const deepseek=data.panel.find(m=>m.provider==='deepseek' && m.model==='deepseek-v4-pro' && m.enabled)
     || data.panel.find(m=>m.provider==='deepseek' && m.enabled);
+  const dsFlash=data.panel.find(m=>m.provider==='deepseek' && ['deepseek-flash','deepseek-v4-flash'].includes(m.model) && m.enabled);
   const gemini=data.panel.find(m=>m.provider==='gemini');
   const geminiAuto=!!(gemini && gemini.auth==='cli');
   const gLabel=geminiAuto ? gemini.model.replace('gemini-','Gemini ').replace('-flash',' Flash').replace('-hydrogen',' Hydrogen').replace(/-(high|medium|low)$/,(x,y)=>' ('+y[0].toUpperCase()+y.slice(1)+')') : 'Gemini';
@@ -1853,7 +1858,8 @@ function renderModelsSummary(){
     const judge=document.getElementById('duelJudge').value==='gemini' ? gm : ds;
     short=pair.join(' ‖ ')+' → судья: '+judge+' → критик: '+manual('Grok')+', по желанию';
   } else if(MODE==='council'){
-    short='авторы: '+pair.concat([ds, gm, manual('Grok')]).join(' ‖ ')+
+    const dsA=dsFlash ? `<strong>${esc(dsFlash.pricing?dsFlash.pricing.label:dsFlash.model)}</strong> (API, с поиском)` : ds;
+    short='авторы: '+pair.concat([dsA, gm, manual('Grok')]).join(' ‖ ')+
       ' → оценка: Claude, GPT, DeepSeek → критик: '+manual('Grok')+', по желанию';
   } else {
     short=[grok&&modelLine(grok,'Grok'), claude&&modelLine(claude,'Claude'), gpt&&modelLine(gpt,'GPT')]
@@ -1864,6 +1870,7 @@ function renderModelsSummary(){
   box.innerHTML=list.filter(Boolean).map(fmtModel).join('')+
     (MODE!=='pipeline' && deepseek ? `<div style="margin:6px 0"><strong>DeepSeek: ${esc(deepseek.pricing?deepseek.pricing.label:deepseek.model)}</strong> (API)`+
       (deepseek.pricing?`<div class="foot">Regular API Price $${deepseek.pricing.input_per_m}/$${deepseek.pricing.output_per_m} за 1M in/out</div>`:'')+'</div>' : '')+
+    (MODE==='council' && dsFlash ? `<div style="margin:6px 0"><strong>DeepSeek-автор: ${esc(dsFlash.pricing?dsFlash.pricing.label:dsFlash.model)}</strong> (API, с веб-поиском)<div class="foot">Пишет ответ в «Совете»; оценивает и судит — ${esc(deepseek&&deepseek.pricing?deepseek.pricing.label:'V4 Pro')}.</div></div>` : '')+
     (MODE!=='pipeline' && geminiAuto ? `<div style="margin:6px 0"><strong>Gemini: ${esc(gLabel)}</strong> (подписка Google через agy)<div class="foot">Ищет в вебе; страницы целиком не открывает.</div></div>` : '')+
     (MODE!=='pipeline' ? `<div class="foot">${geminiAuto?'Grok в этом режиме — только ручная вставка из чата.':'Grok и Gemini в этом режиме — только ручная вставка из их чатов.'}</div>` : '')+
     '<div class="foot" style="margin-bottom:10px">Статус аккаунтов проверяется через CLI раз в минуту. Regular API Price — справочная цена API.</div>';

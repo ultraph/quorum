@@ -7,7 +7,8 @@ orchestration (model calls, pauses for manual pastes) lives in webapp.py.
 Participants are keyed by role, not by model id:
   claude   — Claude, subscription CLI or API (automatic)
   codex    — GPT/Codex, subscription CLI or API (automatic)
-  deepseek — DeepSeek V4 Pro API (automatic)
+  deepseek — DeepSeek API (automatic): as an author Flash with web search
+             when enabled in the config, as a reviewer/judge V4 Pro (06.12.2026)
   grok     — Grok, pasted by hand from the Grok chat
   gemini   — Gemini, pasted by hand from the Gemini chat
 """
@@ -279,7 +280,8 @@ def synthesizer(winner: str, order, mode: str = "duel") -> str:
     return next(k for k in AUTO if k != winner)
 
 
-def author_prompt(question: str, today: str, key: str, web: bool, manual: bool | None = None) -> str:
+def author_prompt(question: str, today: str, key: str, web: bool, manual: bool | None = None,
+                  deepseek_web: bool = False) -> str:
     """`manual`: pasted by hand from a chat (always may browse). Defaults to
     the participant's usual way (Grok, Gemini — manual)."""
     if manual is None:
@@ -287,7 +289,7 @@ def author_prompt(question: str, today: str, key: str, web: bool, manual: bool |
     if manual:
         rule = WEB_MANUAL
     else:
-        rule = WEB_ON if web and key != "deepseek" else WEB_OFF
+        rule = WEB_ON if web and (key != "deepseek" or deepseek_web) else WEB_OFF
     return AUTHOR.format(question=question, today=today, web_rule=rule)
 
 

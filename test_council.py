@@ -180,6 +180,39 @@ class FlowTests(unittest.TestCase):
             self.assertEqual(len(run["ranking"]), 5)
         asyncio.run(go())
 
+    def test_council_deepseek_flash_authors_with_web_pro_reviews(self):
+        base = fake_config(True)
+        flash = q.Model(name="deepseek-flash", provider="deepseek", model="deepseek-flash", api_key="x")
+        cfg = q.Config(panel=base.panel + [flash])
+
+        async def go():
+            with patch.object(q, "load_config", lambda: cfg):
+                run = self.new_run("council")
+                await webapp._execute_council(run)
+                await self.manual(run, {"key": "author:grok", "text": "answer by grok"})
+            calls = [(c.args[0].name, c.args[1], c.args[2]) for c in self.calls.call_args_list]
+            author = [(n, w) for n, p, w in calls if n.startswith("deepseek") and "independent experts" in p]
+            self.assertEqual(author, [("deepseek-flash", True)])
+            reviewers = {n for n, p, w in calls if "blind peer reviewer" in p}
+            self.assertIn("deepseek-pro", reviewers)
+            self.assertNotIn("deepseek-flash", reviewers)
+            ds_prompt = next(p for n, p, w in calls if n == "deepseek-flash")
+            self.assertIn("previous year", ds_prompt)
+        asyncio.run(go())
+
+    def test_deepseek_web_tools_only_on_flash(self):
+        sent = []
+
+        def fake_http(url, body, headers):
+            sent.append(body)
+            return {"choices": [{"message": {"content": "ok"}}], "usage": {}}
+        with patch.object(q, "_http_json", fake_http):
+            for model in ("deepseek-flash", "deepseek-v4-pro"):
+                q._api_openai_compatible(q.Model(name="d", provider="deepseek", model=model, api_key="x"),
+                                         "hi", "https://api.deepseek.com", web_tools=True)
+        self.assertEqual([t["type"] for t in sent[0]["tools"]], ["deepseek_web_search", "deepseek_read_url"])
+        self.assertNotIn("tools", sent[1])
+
     def test_council_manual_authors_and_no_self_review(self):
         self.gemini_cli = False
         async def go():
