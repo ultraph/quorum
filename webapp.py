@@ -464,8 +464,10 @@ with these headings:
    sourcing.
 3. **Arithmetic, assumptions, and decision risks** — check units, formulas,
    ranges, hidden assumptions, and whether the stated conclusion follows.
-4. **Required fixes** — an ordered checklist for the final editor, including
-   which detail belongs in an appendix rather than the user-facing answer.
+4. **Required fixes** — an ordered checklist for the final editor. The final
+   answer is a flat summary of at most 220 words with at most 3 source URLs and
+   no appendix (the full analysis stays in a collapsed UI block): do not suggest
+   appendices or extra sections, and do not restate the editor's format rules.
 
 Never invent evidence or sources. Grok is solely responsible for X research:
 do not open, search, cite, describe, or request checks of any X post, its time,
@@ -605,7 +607,11 @@ GROK_RESEARCH = """\
    (например Robinhood Chain, Ethereum, Base), назначение, полный идентификатор
    и, если есть, ссылку на эксплорер. EVM-адрес пиши как 0x + 40 hex-символов, без
    сокращений. Если полного адреса нет — скажи это, не угадывай.
-7. Не добавляй разделы про X, блокчейн, цены API, бенчмарки, право, медицину
+7. Для научных, медицинских, технологических и регуляторных тем обязательно
+   сделай отдельный целевой поиск свежих работ и решений регуляторов за текущий
+   и прошлый год (по дате «Сегодня» выше), а не опирайся только на старые обзоры.
+   Нашёл — отметь дату публикации; не нашёл — так и напиши.
+8. Не добавляй разделы про X, блокчейн, цены API, бенчмарки, право, медицину
    или другие специализированные области, если они не относятся к запросу.
 
 Формат ответа:
