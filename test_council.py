@@ -205,13 +205,20 @@ class FlowTests(unittest.TestCase):
 
         def fake_http(url, body, headers):
             sent.append(body)
-            return {"choices": [{"message": {"content": "ok"}}], "usage": {}}
+            return {"choices": [{"message": {"content": "ok", "annotations": [
+                {"type": "url_citation", "url_citation": {"url": "https://a.org/x", "title": "A"}},
+                {"type": "url_citation", "url_citation": {"url": "https://a.org/x", "title": "A"}}]}}],
+                "usage": {}}
         with patch.object(q, "_http_json", fake_http):
             for model in ("deepseek-flash", "deepseek-v4-pro"):
                 q._api_openai_compatible(q.Model(name="d", provider="deepseek", model=model, api_key="x"),
                                          "hi", "https://api.deepseek.com", web_tools=True)
         self.assertEqual([t["type"] for t in sent[0]["tools"]], ["deepseek_web_search", "deepseek_read_url"])
         self.assertNotIn("tools", sent[1])
+        with patch.object(q, "_http_json", fake_http):
+            text = q._api_openai_compatible(q.Model(name="d", provider="deepseek", model="deepseek-flash",
+                                                    api_key="x"), "hi", "https://api.deepseek.com", True)
+        self.assertEqual(text, "ok\n\nИсточники:\n- A — https://a.org/x")
 
     def test_council_manual_authors_and_no_self_review(self):
         self.gemini_cli = False

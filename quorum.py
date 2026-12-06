@@ -491,7 +491,21 @@ def _api_openai_compatible(m: Model, prompt: str, base: str, web_tools: bool = F
         {"Authorization": f"Bearer {m.api_key}", "Content-Type": "application/json"})
     u = out.get("usage") or {}
     m.tokens_in, m.tokens_out = int(u.get("prompt_tokens", 0)), int(u.get("completion_tokens", 0))
-    return out["choices"][0]["message"]["content"].strip()
+    msg = out["choices"][0]["message"]
+    return (msg.get("content") or "").strip() + _deepseek_sources(msg)
+
+
+def _deepseek_sources(msg: dict) -> str:
+    """DeepSeek web tools put citations in `annotations`, not in the text:
+    append them as a source list, or the answer reaches the judges without URLs."""
+    seen: dict[str, str] = {}
+    for a in msg.get("annotations") or []:
+        c = a.get("url_citation") or {}
+        if c.get("url") and c["url"] not in seen:
+            seen[c["url"]] = (c.get("title") or "").strip()
+    if not seen:
+        return ""
+    return "\n\nИсточники:\n" + "\n".join(f"- {t + ' — ' if t else ''}{u}" for u, t in seen.items())
 
 
 def _api_gemini(m: Model, prompt: str) -> str:
