@@ -64,7 +64,7 @@ def fake_config(gemini_cli=True):
         q.Model(name="claude", provider="anthropic", model="claude-opus-5-5", auth="cli"),
         q.Model(name="gpt", provider="openai", model="gpt-6.1-sol", auth="cli"),
         q.Model(name="deepseek-pro", provider="deepseek", model="deepseek-v4-pro", api_key="x"),
-        q.Model(name="gemini", provider="gemini", model="gemini-3.8-flash-high",
+        q.Model(name="gemini", provider="gemini", model="gemini-4-hydrogen-high",
                 auth="cli" if gemini_cli else "manual"),
     ])
 
@@ -235,7 +235,7 @@ class FlowTests(unittest.TestCase):
 class AgyTests(unittest.TestCase):
     """`agy -p` output parsing; subprocess is faked, nothing is launched."""
     def run_agy(self, payload, prompt="hi", web=False):
-        m = q.Model(name="gemini", provider="gemini", model="gemini-3.8-flash-high", auth="cli")
+        m = q.Model(name="gemini", provider="gemini", model="gemini-4-hydrogen-high", auth="cli")
         seen = {}
 
         def fake_run(cmd, **kw):

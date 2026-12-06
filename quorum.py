@@ -568,13 +568,15 @@ def _cli_codex(m: Model, prompt: str, web_tools: bool = False) -> str:
 
 
 # Gemini through the Antigravity CLI (`agy`, Google subscription OAuth).
-# Measured 20.11.2026 (agy 1.5.13): only Gemini 3.8 Flash is offered, High is
-# the strongest; web search (search_web) works in print mode, page reading
+# Measured 20.11.2026 (agy 1.5.13): only Gemini 3.8 Flash was offered.
+# 06.12.2026 (agy 1.5.25): Gemini 4 Hydrogen appeared (low/medium/high/xhigh);
+# High is used: 5 s on a short answer, ~35 s with web search; XHigh thinks ~4x
+# longer and the council waits for its slowest member; web search (search_web) works in print mode, page reading
 # (read_url_content) is not used by the model even when `read_url(*)` is
 # allowed — kept allowed in case it starts working. A tool the session may
 # not use is auto-denied and the answer comes back EMPTY with exit 0, so the
 # prompt states the tool rules and an empty answer is an error.
-AGY_MODEL = "gemini-3.8-flash-high"
+AGY_MODEL = "gemini-4-hydrogen-high"
 AGY_SETTINGS = json.dumps({"permissions": {"allow": ["read_url(*)"], "deny": [], "ask": []},
                            "allowNonWorkspaceAccess": False})
 AGY_ARG_LIMIT = 100_000  # bytes; Linux caps one argv string at 128 KiB

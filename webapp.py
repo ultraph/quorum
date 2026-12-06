@@ -1603,7 +1603,7 @@ INDEX_HTML = r"""<!doctype html>
         <li>Упал шаг — «↻ Продолжить»: повторится только упавший шаг, готовые не пересчитываются.</li>
         <li>После финала — беседа с Claude или Codex по всему материалу; в «Дуэли» и «Совете» авторы в ней уже раскрыты.</li>
       </ol>
-      <div class="foot">Gemini через agy — это подписка Google AI Plus, модель Gemini 3.8 Flash (High), лучшая из доступных в agy (Pro там нет); ищет в вебе, но страницы целиком не открывает. Слепота: модели видят ответы только под буквами в случайном порядке; кто есть кто — видно лишь в таблице итога. Время «Дуэли» и «Совета» — по первым прогонам 20.11.2026; в «Дуэли» дольше всех судья DeepSeek (≈2 мин). «Учесть критику» открывает ссылки критика в вебе — это ещё ≈0,5–1 мин.</div>
+      <div class="foot">Gemini через agy — это подписка Google AI Plus, модель Gemini 4 Hydrogen (High, с 06.12.2026); ищет в вебе, но страницы целиком не открывает. Слепота: модели видят ответы только под буквами в случайном порядке; кто есть кто — видно лишь в таблице итога. Время «Дуэли» и «Совета» — по первым прогонам 20.11.2026; в «Дуэли» дольше всех судья DeepSeek (≈2 мин). «Учесть критику» открывает ссылки критика в вебе — это ещё ≈0,5–1 мин.</div>
     </div>
   </details>
   <div class="card">
@@ -1651,7 +1651,7 @@ INDEX_HTML = r"""<!doctype html>
         <div style="margin-top:12px">
           <label for="geminiAuth">Способ подключения</label>
           <select id="geminiAuth">
-            <option value="cli">Подписка Google · agy, Gemini 3.8 Flash (High), с поиском в вебе</option>
+            <option value="cli">Подписка Google · agy, Gemini 4 Hydrogen (High), с поиском в вебе</option>
             <option value="manual">Вручную · копировать промпт в чат Gemini</option>
           </select>
           <div class="row" style="margin-top:12px">
@@ -1659,7 +1659,7 @@ INDEX_HTML = r"""<!doctype html>
             <button type="button" id="saveGeminiConnection">Сохранить</button>
           </div>
           <div class="foot" id="geminiConnectionStatus" role="status"></div>
-          <div class="foot">Действует в «Дуэли» и «Совете» со следующего запуска. Через agy доступна только Gemini 3.8 Flash; она ищет в вебе, но страницы целиком не открывает.</div>
+          <div class="foot">Действует в «Дуэли» и «Совете» со следующего запуска. Через agy работает Gemini 4 Hydrogen (High); она ищет в вебе, но страницы целиком не открывает.</div>
         </div>
       </details>
       <details class="pipeline-models conn" id="connectionSettings">
@@ -1840,7 +1840,7 @@ function renderModelsSummary(){
     || data.panel.find(m=>m.provider==='deepseek' && m.enabled);
   const gemini=data.panel.find(m=>m.provider==='gemini');
   const geminiAuto=!!(gemini && gemini.auth==='cli');
-  const gLabel=geminiAuto ? gemini.model.replace('gemini-','Gemini ').replace('-flash',' Flash').replace(/-(high|medium|low)$/,(x,y)=>' ('+y[0].toUpperCase()+y.slice(1)+')') : 'Gemini';
+  const gLabel=geminiAuto ? gemini.model.replace('gemini-','Gemini ').replace('-flash',' Flash').replace('-hydrogen',' Hydrogen').replace(/-(high|medium|low)$/,(x,y)=>' ('+y[0].toUpperCase()+y.slice(1)+')') : 'Gemini';
   const gm=geminiAuto ? `<strong>${esc(gLabel)}</strong> (подписка, agy)` : '<strong>Gemini</strong> (вручную)';
   const jg=document.querySelector('#duelJudge option[value="gemini"]');
   if(jg) jg.textContent=geminiAuto ? 'Gemini — по подписке (agy)' : 'Gemini — вручную';
