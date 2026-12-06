@@ -61,9 +61,9 @@ Today is {today}.
 {question}
 """
 
-WEB_ON = "Use web search to check facts and fresh data where it matters; cite URLs for key facts."
+WEB_ON = "Use web search to check facts and fresh data where it matters; cite URLs for key facts. For science, medicine, technology and regulation, also run a separate search for work and regulator decisions from the current and previous year; give publication dates."
 WEB_OFF = "Answer from your own knowledge; mark anything that may be outdated."
-WEB_MANUAL = "Use web search (and X, if relevant) to check facts and fresh data; cite URLs for key facts."
+WEB_MANUAL = "Use web search (and X, if relevant) to check facts and fresh data; cite URLs for key facts. For science, medicine, technology and regulation, also run a separate search for work and regulator decisions from the current and previous year; give publication dates."
 
 CRITERIA = ("correctness (facts, numbers, logic), completeness on what matters for the decision, "
             "practical usefulness (clear recommendation, next step) and honesty about risks and unknowns")
